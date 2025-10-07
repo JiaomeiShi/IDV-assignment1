@@ -1,1 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>新加坡空气质量实时监测</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #0f1424;
+  color: #fff;
+  margin: 20px;
+}
+h1 {
+  text-align: center;
+  color: #6c5ce7;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #1d2a4a;
+  border-radius: 8px;
+  overflow: hidden;
+}
+th, td {
+  border: 1px solid #333;
+  padding: 8px;
+  text-align: center;
+}
+th {
+  background: #2e3b5a;
+}
+tr:hover {
+  background: #2f3c60;
+}
+#update {
+  text-align: center;
+  margin: 15px 0;
+  color: #aaa;
+}
+</style>
+</head>
+<body>
+<h1>新加坡空气质量实时监测</h1>
+<div id="update">正在获取数据...</div>
+<table id="data-table">
+  <thead>
+    <tr>
+      <th>指标</th>
+      <th>中央</th>
+      <th>东部</th>
+      <th>西部</th>
+      <th>南部</th>
+      <th>北部</th>
+      <th>全国</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+const labels = {
+  "o3_sub_index": "臭氧子指数 (O₃)",
+  "pm10_twenty_four_hourly": "PM₁₀ 24小时平均浓度",
+  "pm10_sub_index": "PM₁₀ 子指数",
+  "co_sub_index": "一氧化碳子指数 (CO)",
+  "pm25_twenty_four_hourly": "PM₂.₅ 24小时平均浓度",
+  "so2_sub_index": "二氧化硫子指数 (SO₂)",
+  "co_eight_hour_max": "一氧化碳8小时最大值",
+  "no2_one_hour_max": "二氧化氮1小时最大值 (NO₂)",
+  "so2_twenty_four_hourly": "二氧化硫24小时平均浓度",
+  "pm25_sub_index": "PM₂.₅ 子指数",
+  "psi_twenty_four_hourly": "空气污染指数 (PSI)",
+  "o3_eight_hour_max": "臭氧8小时最大值"
+};
+
+async function loadData() {
+  const res = await fetch("https://api.data.gov.sg/v1/environment/psi");
+  const json = await res.json();
+  const readings = json.items[0].readings;
+  const regions = Object.keys(readings.psi_twenty_four_hourly);
+  const tbody = document.querySelector("#data-table tbody");
+  const update = document.getElementById("update");
+
+  const time = new Date(json.items[0].update_timestamp).toLocaleString("zh-SG", { timeZone: "Asia/Singapore" });
+  update.textContent = `最后更新：${time}`;
+
+  tbody.innerHTML = "";
+
+  for (const key in readings) {
+    const row = document.createElement("tr");
+    const label = labels[key] || key;
+    row.innerHTML = `<td>${label}</td>` + regions.map(r => `<td>${readings[key][r]}</td>`).join("");
+    tbody.appendChild(row);
+  }
+}
+
+// 初始化 & 每分钟刷新
+loadData();
+setInterval(loadData, 60000);
+</script>
+</body>
+</html>
 
